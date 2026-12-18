@@ -44,3 +44,10 @@ budget_trace() {
 budget_code=0
 budget_trace | "$binary" replay - >/dev/null 2>&1 || budget_code=$?
 test "$budget_code" -eq 2
+
+printf 'arena 1024 8\nassert-stat free 1024\nalloc 1 24\nassert-stat live 1\nassert-stat requested 24\n' | "$binary" replay - >/dev/null
+for assertion in 'largest-free 0' 'free-spans 2' 'unknown 0' 'live -1'; do
+    status=0
+    printf 'arena 1024 8\nassert-stat %s\n' "$assertion" | "$binary" replay - >/dev/null 2>&1 || status=$?
+    test "$status" = 1
+done

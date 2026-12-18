@@ -11,7 +11,11 @@ assert-byte 1 77 256
 check
 expect no-space resize 1 4096
 assert-byte 1 77 256
+assert-stat requested 382
 free 3
 free 1
 expect bad-pointer free 1
 inspect
+assert-stat live 0
+assert-stat free-spans 1
+assert-stat largest-free 4096

@@ -190,13 +190,39 @@ static void print_stats(const as_stats *stats) {
            stats->peak_requested);
 }
 
-static as_result diagnose(replay *r, int inspect) {
+static as_result diagnose(replay *r, int inspect, const char *field, size_t expected) {
     size_t cost = r->scan_cost * (inspect ? 2u : 1u);
     if (cost > MAX_INSPECT_WORK - r->inspect_work) {
         r->limit_reason = "trace inspection-work budget reached";
         return AS_NO_SPACE;
     }
     r->inspect_work += cost;
+    if (field != NULL) {
+        as_stats stats;
+        as_result result = as_snapshot(r->arena, &stats, NULL, 0, NULL);
+        if (result != AS_OK) {
+            return result;
+        }
+        size_t actual;
+        if (strcmp(field, "requested") == 0) {
+            actual = stats.requested;
+        } else if (strcmp(field, "free") == 0) {
+            actual = stats.free_bytes;
+        } else if (strcmp(field, "largest-free") == 0) {
+            actual = stats.largest_free;
+        } else if (strcmp(field, "live") == 0) {
+            actual = stats.live_allocations;
+        } else if (strcmp(field, "free-spans") == 0) {
+            actual = stats.free_spans;
+        } else {
+            return AS_BAD_ARGUMENT;
+        }
+        if (actual != expected) {
+            fprintf(stderr, "arenasift: %s expected %zu, observed %zu\n", field, expected, actual);
+            return AS_CORRUPT;
+        }
+        return AS_OK;
+    }
     if (!inspect) {
         as_issue issue;
         as_result status = as_check(r->arena, &issue);
@@ -262,8 +288,15 @@ static as_result trace_command(replay *r, size_t n, char **f) {
     if (strcmp(f[0], "fill") == 0 || strcmp(f[0], "assert-byte") == 0) {
         return payload(r, n, f, strcmp(f[0], "fill") == 0);
     }
+    if (n == 3 && strcmp(f[0], "assert-stat") == 0) {
+        size_t expected;
+        if (!read_number(f[2], &expected)) {
+            return AS_BAD_ARGUMENT;
+        }
+        return diagnose(r, 0, f[1], expected);
+    }
     if (n == 1 && (strcmp(f[0], "inspect") == 0 || strcmp(f[0], "check") == 0)) {
-        return diagnose(r, strcmp(f[0], "inspect") == 0);
+        return diagnose(r, strcmp(f[0], "inspect") == 0, NULL, 0);
     }
     return AS_BAD_ARGUMENT;
 }
