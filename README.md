@@ -31,6 +31,7 @@ and can be reused after free. Numeric fields are decimal.
 | `free ID` | Release a live ID |
 | `fill ID BYTE` | Fill the requested payload |
 | `assert-byte ID BYTE [PREFIX]` | Check a prefix or whole payload initialized by earlier trace fills |
+| `assert-stat FIELD VALUE` | Check `requested`, `free` or `largest-free` in bytes, or the `live` or `free-spans` count. Uses one inspection scan |
 | `check` | Validate metadata and live guards |
 | `inspect` | Show stats and span offsets |
 | `expect STATUS OPERATION ...` | Accept one expected `no-space`, `bad-pointer` or `bad-argument` |
